@@ -3,7 +3,7 @@ import cv2
 
 
 class FileSink:
-    def __init__(self, path: str, fps: float, size: tuple):
+    def __init__(self, path: str, fps: float, size: tuple[int, int]):
         h, w = size
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
         self._writer = cv2.VideoWriter(path, fourcc, fps, (w, h))

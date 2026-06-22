@@ -2,6 +2,8 @@
 low-pass filters, applied per pyramid level against rolling state."""
 import math
 
+import numpy as np
+
 from . import backend
 
 
@@ -12,7 +14,7 @@ class IIRBandpass:
         self._lo1 = None
         self._lo2 = None
 
-    def process(self, pyr: list) -> list:
+    def process(self, pyr: list[np.ndarray]) -> list[np.ndarray]:
         if self._lo1 is None:
             self._lo1 = [level.copy() for level in pyr]
             self._lo2 = [level.copy() for level in pyr]

@@ -5,6 +5,8 @@ VISUALIZATION TOOL, NOT A MEDICAL DEVICE. Do not use as a breathing monitor.
 import argparse
 import sys
 
+import cv2
+
 from evm.config import EVMConfig
 from evm.io.sinks import FileSink
 from evm.io.sources import open_source
@@ -60,7 +62,7 @@ def main(argv=None) -> int:
                     if frame is None:
                         break
                     sink.write(processor.process(frame))
-        except IOError as e:
+        except (IOError, cv2.error) as e:
             print(f"error: {e}", file=sys.stderr)
             return 3
     print(_DISCLAIMER, file=sys.stderr)

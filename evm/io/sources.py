@@ -8,7 +8,7 @@ class _CaptureSource:
         if not cap.isOpened():
             raise IOError("could not open video source")
         reported = cap.get(cv2.CAP_PROP_FPS)
-        self.fps = reported if reported and reported > 0 else fps_fallback
+        self.fps = reported if reported > 0 else fps_fallback
         h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         self.size = (h, w)

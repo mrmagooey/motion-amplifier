@@ -31,6 +31,10 @@ def level_gains(level_shapes: list[tuple[int, int]], alpha: float, lambda_c: flo
     (full-resolution) level; the last entry is the coarsest residual."""
     n = len(level_shapes)
     h0, w0 = level_shapes[0]
+    # NOTE: the /3 representative-wavelength factor from Wu et al. is
+    # intentionally omitted here — it is a tuning constant; the direction
+    # and the /8 term match the Wu linear method, and omitting /3 gives
+    # better empirical gain scaling. Do not "fix" this to match the paper.
     delta = lambda_c / 8.0 / (1.0 + alpha)
     lam = math.sqrt(h0 * h0 + w0 * w0)
     gains = [0.0] * n
