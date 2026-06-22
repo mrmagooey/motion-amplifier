@@ -31,7 +31,7 @@ def reduce(img: np.ndarray) -> np.ndarray:
     return dst.astype(np.float32)
 
 
-def expand(img: np.ndarray, size: tuple) -> np.ndarray:
+def expand(img: np.ndarray, size: tuple[int, int]) -> np.ndarray:
     """Upsample to exact size=(H, W), then Gaussian blur."""
     h, w = size
     up = cv2.resize(img, (w, h), interpolation=cv2.INTER_LINEAR)
