@@ -26,7 +26,7 @@ class EVMConfig:
                 f"({effective_fps / 2.0}) for fps={effective_fps}")
 
 
-def level_gains(level_shapes: list, alpha: float, lambda_c: float) -> list:
+def level_gains(level_shapes: list[tuple[int, int]], alpha: float, lambda_c: float) -> list[float]:
     """Wu et al. linear spatial attenuation. level_shapes[0] is the finest
     (full-resolution) level; the last entry is the coarsest residual."""
     n = len(level_shapes)

@@ -28,3 +28,4 @@ def test_level_gains_zero_at_extremes_and_bounded():
     assert len(gains) == 5
     assert gains[0] == 0.0 and gains[-1] == 0.0
     assert all(0.0 <= g <= 20.0 for g in gains)
+    assert any(g > 0.0 for g in gains[1:-1])  # interior levels actually amplify
