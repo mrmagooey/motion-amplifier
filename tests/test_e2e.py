@@ -39,4 +39,4 @@ def test_cli_errors_on_missing_input(tmp_path):
         [sys.executable, "realtime_evm.py",
          str(tmp_path / "nope.mp4"), str(tmp_path / "out.mp4")],
         capture_output=True, text=True)
-    assert result.returncode != 0
+    assert result.returncode == 1

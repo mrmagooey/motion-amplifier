@@ -44,25 +44,25 @@ def main(argv=None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 1
 
-    effective_fps = config.fps if config.fps > 0 else source.fps
-    try:
-        config.validate(effective_fps)
-    except ValueError as e:
-        print(f"error: {e}", file=sys.stderr)
-        source.release()
-        return 2
+    with source:
+        effective_fps = config.fps if config.fps > 0 else source.fps
+        try:
+            config.validate(effective_fps)
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
 
-    processor = EVMProcessor(config, fps=effective_fps, frame_size=source.size)
-    try:
-        with source, FileSink(args.output, effective_fps, source.size) as sink:
-            while True:
-                frame = source.read()
-                if frame is None:
-                    break
-                sink.write(processor.process(frame))
-    except IOError as e:
-        print(f"error: {e}", file=sys.stderr)
-        return 3
+        processor = EVMProcessor(config, fps=effective_fps, frame_size=source.size)
+        try:
+            with FileSink(args.output, effective_fps, source.size) as sink:
+                while True:
+                    frame = source.read()
+                    if frame is None:
+                        break
+                    sink.write(processor.process(frame))
+        except IOError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 3
     print(_DISCLAIMER, file=sys.stderr)
     return 0
 
