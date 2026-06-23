@@ -61,3 +61,21 @@ def build_encode_pipeline(path: str, *, codec: str = "h265",
         f"{enc} bitrate={bitrate} ! {parse} ! {mux} ! "
         f"filesink location={path}"
     )
+
+
+def build_rtsp_factory_launch(*, codec: str = "h265",
+                              bitrate: int = 12000000) -> str:
+    """Launch string for a GstRtspServer media factory: appsrc -> NVENC ->
+    RTP payloader. Wrapped in ( ) as the factory requires; appsrc is named
+    'src' and the payloader 'pay0' (the RTSP server's required pad name)."""
+    if codec not in _SUPPORTED_CODECS:
+        raise ValueError(f"unsupported codec: {codec!r}")
+    if codec == "h265":
+        enc, pay = "nvv4l2h265enc", "rtph265pay"
+    else:
+        enc, pay = "nvv4l2h264enc", "rtph264pay"
+    return (
+        "( appsrc name=src is-live=true format=time ! "
+        "videoconvert ! nvvidconv ! "
+        f"{enc} bitrate={bitrate} ! {pay} name=pay0 pt=96 )"
+    )
