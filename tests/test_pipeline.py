@@ -56,6 +56,7 @@ def test_levels_clamped_for_tiny_frame():
 
 
 def test_processor_accepts_backend_kwarg():
+    import numpy as np
     from evm import backend
     proc = EVMProcessor(EVMConfig(), fps=30.0, frame_size=(64, 64), backend=backend)
     out = proc.process(np.full((64, 64, 3), 100, dtype=np.uint8))
