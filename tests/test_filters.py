@@ -35,3 +35,13 @@ def test_in_band_passes_more_than_out_of_band():
 
 
 fps_settle = 120  # discard settling samples
+
+
+def test_iirbandpass_accepts_backend_kwarg():
+    import numpy as np
+    from evm import backend
+    from evm.filters import IIRBandpass
+    flt = IIRBandpass(0.2, 1.0, 30.0, backend=backend)
+    pyr = [np.full((2, 2, 3), 5.0, dtype=np.float32)]
+    out = flt.process(pyr)  # first call -> zeros
+    assert np.allclose(out[0], 0.0)

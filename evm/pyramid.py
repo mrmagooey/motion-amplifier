@@ -7,10 +7,10 @@ build_laplacian() regardless of the blur kernel.
 """
 import numpy as np
 
-from . import backend
+from . import backend as _numpy_backend
 
 
-def build_laplacian(img: np.ndarray, levels: int) -> list:
+def build_laplacian(img, levels: int, backend=_numpy_backend) -> list:
     gaussian = [img]
     for _ in range(levels):
         gaussian.append(backend.reduce(gaussian[-1]))
@@ -24,7 +24,7 @@ def build_laplacian(img: np.ndarray, levels: int) -> list:
     return laplacian
 
 
-def reconstruct(pyr: list) -> np.ndarray:
+def reconstruct(pyr: list, backend=_numpy_backend):
     img = pyr[-1]
     for i in range(len(pyr) - 2, -1, -1):
         img = backend.expand(img, pyr[i].shape[:2]) + pyr[i]

@@ -23,3 +23,12 @@ def test_reconstruct_identity_odd_dimensions():
     out = pyramid.reconstruct(pyr)
     assert out.shape == img.shape
     assert np.allclose(out, img, atol=1e-4)
+
+
+def test_build_reconstruct_accept_explicit_backend():
+    import numpy as np
+    from evm import pyramid, backend
+    img = np.random.rand(40, 28, 3).astype(np.float32)
+    pyr = pyramid.build_laplacian(img, 3, backend=backend)
+    out = pyramid.reconstruct(pyr, backend=backend)
+    assert np.allclose(out, img, atol=1e-4)
