@@ -7,17 +7,9 @@ verified via the on-device checklist, not the x86 test suite.
 import numpy as np
 
 from .gst_pipeline import build_decode_pipeline
+from ._gst import load_gst as _load_gst
 
 _TIMEOUT_NS = 5_000_000_000  # 5 s
-
-
-def _load_gst():
-    import gi
-    gi.require_version("Gst", "1.0")
-    from gi.repository import Gst
-    if not Gst.is_initialized():
-        Gst.init(None)
-    return Gst
 
 
 class _GstSource:
@@ -26,10 +18,16 @@ class _GstSource:
         self._Gst = Gst
         self._pipeline = Gst.parse_launch(launch)
         self._sink = self._pipeline.get_by_name("sink")
+        if self._sink is None:
+            raise IOError("decode pipeline has no appsink named 'sink'")
         if self._pipeline.set_state(Gst.State.PLAYING) == \
                 Gst.StateChangeReturn.FAILURE:
             raise IOError("GStreamer decode pipeline failed to start")
-        self.fps, self.size = self._negotiate()
+        try:
+            self.fps, self.size = self._negotiate()
+        except Exception:
+            self._pipeline.set_state(Gst.State.NULL)
+            raise
 
     def _negotiate(self):
         sample = self._sink.emit("try-pull-preroll", _TIMEOUT_NS)

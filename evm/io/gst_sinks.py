@@ -4,17 +4,9 @@ checklist, not the x86 test suite."""
 import numpy as np
 
 from .gst_pipeline import build_encode_pipeline
+from ._gst import load_gst as _load_gst
 
 _TIMEOUT_NS = 5_000_000_000  # 5 s
-
-
-def _load_gst():
-    import gi
-    gi.require_version("Gst", "1.0")
-    from gi.repository import Gst
-    if not Gst.is_initialized():
-        Gst.init(None)
-    return Gst
 
 
 class GstNvencFileSink:
@@ -25,6 +17,8 @@ class GstNvencFileSink:
         self._pipeline = Gst.parse_launch(
             build_encode_pipeline(path, codec=codec, bitrate=bitrate))
         self._src = self._pipeline.get_by_name("src")
+        if self._src is None:
+            raise IOError("encode pipeline has no appsrc named 'src'")
         h, w = size
         self._src.set_property(
             "caps", Gst.Caps.from_string(
