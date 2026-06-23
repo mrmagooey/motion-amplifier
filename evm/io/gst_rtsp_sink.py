@@ -76,13 +76,15 @@ class GstRtspServerSink:
         ctx.push_thread_default()
         try:
             self._server.attach(ctx)
-            self._loop = self._GLib.MainLoop.new(ctx, False)
-            self._loop.run()
+            loop = self._GLib.MainLoop.new(ctx, False)
+            with self._lock:
+                self._loop = loop
+            loop.run()
         finally:
             ctx.pop_thread_default()
 
     def _on_media_configure(self, factory, media):
-        appsrc = media.get_element().get_by_name("src")
+        appsrc = media.get_element().get_by_name("src")  # "src" must match the appsrc name in build_rtsp_factory_launch
         if appsrc is not None:
             appsrc.set_property(
                 "caps", self._Gst.Caps.from_string(self._caps_str))
@@ -93,15 +95,15 @@ class GstRtspServerSink:
     def write(self, frame: np.ndarray):
         with self._lock:
             appsrc = self._appsrc
-        if appsrc is None:
-            return  # no client connected -> drop (real-time stream)
+            if appsrc is None:
+                return  # no client connected yet -> drop (real-time stream)
+            pts = self._pts
+            self._pts += self._duration
         data = np.ascontiguousarray(frame, dtype=np.uint8).tobytes()
         buf = self._Gst.Buffer.new_allocate(None, len(data), None)
         buf.fill(0, data)
-        with self._lock:
-            buf.pts = self._pts
-            buf.duration = self._duration
-            self._pts += self._duration
+        buf.pts = pts
+        buf.duration = self._duration  # set once in __init__, immutable -> safe outside lock
         if appsrc.emit("push-buffer", buf) != self._Gst.FlowReturn.OK:
             with self._lock:
                 if self._appsrc is appsrc:
@@ -109,8 +111,10 @@ class GstRtspServerSink:
 
     def release(self):
         try:
-            if self._loop is not None:
-                self._loop.quit()
+            with self._lock:
+                loop = self._loop
+            if loop is not None:
+                loop.quit()
             if self._thread.is_alive():
                 self._thread.join(timeout=_JOIN_TIMEOUT_S)
         finally:
