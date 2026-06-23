@@ -93,6 +93,36 @@ The hardware path (NVDEC/NVENC, fp16-on-GPU) can only be verified on the Jetson:
 8. For high-latency RTSP cameras, confirm the 5-second preroll/pull timeout in the source is long enough; increase it if a valid stream times out.
 9. At non-integer frame rates (23.976 / 29.97 fps) the sink rounds framerate to an integer (`int(round(fps))`), which can introduce slight A/V timing drift — verify acceptable or pass an explicit `--fps`.
 
+### RTSP-out (serve the magnified stream)
+
+Pass an `rtsp://` URL as OUTPUT to serve the magnified video as a pullable
+RTSP stream (NVENC) instead of writing a file:
+
+```bash
+python3 evm_jetson.py rtsp://CAMERA rtsp://0.0.0.0:8554/evm --codec h265
+# clients then pull from rtsp://<jetson-ip>:8554/evm
+```
+
+The port and mount come from the OUTPUT URL (default port 8554); the host part
+is informational (the server binds all interfaces). Needs the GStreamer RTSP
+server packages (see `requirements-jetson.txt`).
+
+#### On-device verification checklist (RTSP-out)
+
+The serving path runs only on the Jetson:
+
+1. Start with an `rtsp://0.0.0.0:8554/evm` output; pull `rtsp://<jetson-ip>:8554/evm`
+   in VLC/ffplay and confirm magnified motion.
+2. Connect a client **after** start: frames are dropped until the first client
+   connects (real-time, no buffering), then the stream begins.
+3. Disconnect and reconnect a client: the magnifier must not crash; the stream
+   resumes on reconnect (a non-OK push clears the appsrc slot until then).
+4. Two simultaneous clients (shared factory) both receive the stream.
+5. Confirm the server thread serves continuously (GLib main loop on a
+   thread-default context); verify the chosen port is free (a bind failure
+   surfaces in the server thread, not at construction).
+6. Watch `tegrastats`; compare latency/bitrate vs the file-output path.
+
 > Architecture note: this build uses an appsink/appsrc bridge with one CPU hop
 > per frame (Approach A). A zero-copy DMABUF/NVMM path is the planned follow-on
 > optimization (see `docs/superpowers/specs/2026-06-23-jetson-cuda-evm-design.md`).
