@@ -1,0 +1,15 @@
+# Jetson Orin Nano Super / JetPack 6.x (L4T r36, CUDA 12.x) runtime deps.
+#
+# torch: install the NVIDIA torch-for-Jetson wheel for JetPack 6.x — NOT the
+# PyPI build. See https://developer.nvidia.com/embedded/downloads and the
+# NVIDIA forums for the exact wheel matching your JetPack/CUDA.
+#
+# GStreamer + python bindings come from the L4T BSP, installed via apt, not pip:
+#   sudo apt-get install -y python3-gi gstreamer1.0-tools \
+#       gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
+# The nvv4l2decoder / nvv4l2h264enc / nvv4l2h265enc / nvvidconv elements ship
+# with JetPack (nvidia-l4t-gstreamer).
+#
+# Pip-installable runtime deps (same as the CPU tool):
+numpy
+opencv-python-headless
