@@ -5,8 +5,8 @@ match the numpy backend so the shared inline ops in pyramid/filters/pipeline
 behave identically; NCHW is used only inside reduce/expand for conv/interp.
 
 to_float is the upload point (numpy uint8 -> device tensor); to_uint8 is the
-download point (device tensor -> numpy uint8). torch and gi are imported
-lazily so importing evm on a non-Jetson machine never requires them.
+download point (device tensor -> numpy uint8). torch is imported lazily so
+importing evm on a non-Jetson machine never requires it.
 """
 import numpy as np
 
@@ -38,7 +38,7 @@ class TorchBackend:
     # --- upload / download edges ---
     def to_float(self, img_uint8):
         t = self.torch.from_numpy(np.ascontiguousarray(img_uint8))
-        return t.to(self.device).to(self.dtype).div(255.0)
+        return t.to(device=self.device, dtype=self.dtype).div(255.0)
 
     def to_uint8(self, img_float):
         t = (img_float.clamp(0.0, 1.0) * 255.0).round().to(self.torch.uint8)
@@ -56,7 +56,7 @@ class TorchBackend:
         h, w = x_nchw.shape[2], x_nchw.shape[3]
         if min(h, w) < 5:
             return x_nchw  # reflect-pad of 2 is invalid for tiny levels; negligible
-        weight = self._gk.expand(c, 1, 5, 5)
+        weight = self._gk.expand(c, 1, 5, 5).contiguous()
         x = self.F.pad(x_nchw, (2, 2, 2, 2), mode="reflect")
         return self.F.conv2d(x, weight, groups=c)
 
