@@ -53,11 +53,10 @@ class TorchBackend:
     # --- blur / resize (NCHW internally) ---
     def _blur(self, x_nchw):
         c = x_nchw.shape[1]
-        h, w = x_nchw.shape[2], x_nchw.shape[3]
-        if min(h, w) < 5:
-            return x_nchw  # reflect-pad of 2 is invalid for tiny levels; negligible
         weight = self._gk.expand(c, 1, 5, 5).contiguous()
-        x = self.F.pad(x_nchw, (2, 2, 2, 2), mode="reflect")
+        # "replicate" pad tolerates pad >= dimension (unlike "reflect"),
+        # so the blur always runs regardless of tensor size.
+        x = self.F.pad(x_nchw, (2, 2, 2, 2), mode="replicate")
         return self.F.conv2d(x, weight, groups=c)
 
     def reduce(self, img):

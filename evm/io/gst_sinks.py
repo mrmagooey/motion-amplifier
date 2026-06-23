@@ -41,14 +41,21 @@ class GstNvencFileSink:
             raise IOError("GStreamer NVENC sink rejected a buffer")
 
     def release(self):
+        encode_error = None
         try:
             self._src.emit("end-of-stream")
             bus = self._pipeline.get_bus()
-            bus.timed_pop_filtered(
+            msg = bus.timed_pop_filtered(
                 _TIMEOUT_NS,
                 self._Gst.MessageType.EOS | self._Gst.MessageType.ERROR)
+            if msg is not None and msg.type == self._Gst.MessageType.ERROR:
+                gerror, _debug = msg.parse_error()
+                encode_error = IOError(
+                    f"GStreamer NVENC encode error: {gerror.message}")
         finally:
             self._pipeline.set_state(self._Gst.State.NULL)
+        if encode_error is not None:
+            raise encode_error
 
     def __enter__(self):
         return self
