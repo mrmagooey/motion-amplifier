@@ -21,7 +21,9 @@ def build_parser():
         description="Eulerian Video Magnification (Jetson CUDA/NVENC).",
         epilog=_DISCLAIMER)
     p.add_argument("input", help="video file path or rtsp://|http:// URL")
-    p.add_argument("output", help="output video file path (.mp4/.mkv)")
+    p.add_argument("output",
+                   help="output: video file path (.mp4/.mkv) or "
+                        "rtsp://[host][:port]/mount to serve an RTSP stream")
     p.add_argument("--low", type=float, default=0.2, dest="low_hz")
     p.add_argument("--high", type=float, default=1.0, dest="high_hz")
     p.add_argument("--alpha", type=float, default=20.0)
@@ -42,7 +44,7 @@ def build_parser():
     return p
 
 
-def check_environment(device):
+def check_environment(device, want_rtsp=False):
     """Return a list of missing requirements (empty == OK)."""
     missing = []
     try:
@@ -60,9 +62,29 @@ def check_environment(device):
         for el in _REQUIRED_ELEMENTS:
             if Gst.ElementFactory.find(el) is None:
                 missing.append(f"GStreamer element {el}")
+        if want_rtsp:
+            try:
+                gi.require_version("GstRtspServer", "1.0")
+                from gi.repository import GstRtspServer  # noqa: F401
+            except (ValueError, ImportError):
+                missing.append("GStreamer RTSP server (gst-rtsp-server)")
     except Exception:
         missing.append("GStreamer (python3-gi + L4T plugins)")
     return missing
+
+
+def wants_rtsp_output(output: str) -> bool:
+    return output.startswith("rtsp://")
+
+
+def _open_sink(output, fps, size, codec, bitrate):
+    if wants_rtsp_output(output):
+        from evm.io.gst_rtsp_sink import GstRtspServerSink, parse_rtsp_out_url
+        port, mount = parse_rtsp_out_url(output)  # ValueError -> exit 2
+        return GstRtspServerSink(mount, fps, size, codec=codec,
+                                 bitrate=bitrate, port=port)
+    from evm.io.gst_sinks import GstNvencFileSink
+    return GstNvencFileSink(output, fps, size, codec=codec, bitrate=bitrate)
 
 
 def _open_source(uri, input_codec):
@@ -76,7 +98,8 @@ def _open_source(uri, input_codec):
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
 
-    missing = check_environment(args.device)
+    missing = check_environment(args.device,
+                                want_rtsp=wants_rtsp_output(args.output))
     if missing:
         print("error: Jetson environment unavailable; missing: "
               + ", ".join(missing), file=sys.stderr)
@@ -88,7 +111,6 @@ def main(argv=None) -> int:
         luma_only=args.luma_only)
 
     from evm.backends import get_backend
-    from evm.io.gst_sinks import GstNvencFileSink
     from evm.pipeline import EVMProcessor
 
     try:
@@ -108,8 +130,16 @@ def main(argv=None) -> int:
         processor = EVMProcessor(config, fps=effective_fps,
                                  frame_size=source.size, backend=backend)
         try:
-            with GstNvencFileSink(args.output, effective_fps, source.size,
-                                  codec=args.codec, bitrate=args.bitrate) as sink:
+            sink = _open_sink(args.output, effective_fps, source.size,
+                              args.codec, args.bitrate)
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        except (IOError, OSError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 3
+        try:
+            with sink:
                 while True:
                     frame = source.read()
                     if frame is None:
