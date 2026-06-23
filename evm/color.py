@@ -1,20 +1,6 @@
-"""BGR<->YIQ conversion. OpenCV frames are BGR; EVM amplifies in YIQ."""
-import numpy as np
+"""BGR<->YIQ conversion shim. The implementation lives in evm.backend (the
+array-ops seam) so the torch backend can provide its own. Kept for backward
+compatibility with existing imports and tests."""
+from .backend import bgr_to_yiq, yiq_to_bgr
 
-# RGB -> YIQ
-_RGB2YIQ = np.array([
-    [0.299, 0.587, 0.114],
-    [0.596, -0.274, -0.322],
-    [0.211, -0.523, 0.312],
-], dtype=np.float32)
-_YIQ2RGB = np.linalg.inv(_RGB2YIQ).astype(np.float32)
-
-
-def bgr_to_yiq(bgr: np.ndarray) -> np.ndarray:
-    rgb = bgr[..., ::-1]
-    return rgb @ _RGB2YIQ.T
-
-
-def yiq_to_bgr(yiq: np.ndarray) -> np.ndarray:
-    rgb = yiq @ _YIQ2RGB.T
-    return np.ascontiguousarray(rgb[..., ::-1])
+__all__ = ["bgr_to_yiq", "yiq_to_bgr"]

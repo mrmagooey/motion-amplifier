@@ -53,3 +53,11 @@ def test_levels_clamped_for_tiny_frame():
         warnings.simplefilter("always")
         EVMProcessor(EVMConfig(levels=10), fps=30.0, frame_size=(16, 16))
         assert any("levels" in str(x.message).lower() for x in w)
+
+
+def test_processor_accepts_backend_kwarg():
+    import numpy as np
+    from evm import backend
+    proc = EVMProcessor(EVMConfig(), fps=30.0, frame_size=(64, 64), backend=backend)
+    out = proc.process(np.full((64, 64, 3), 100, dtype=np.uint8))
+    assert out.shape == (64, 64, 3) and out.dtype == np.uint8

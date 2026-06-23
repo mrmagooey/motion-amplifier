@@ -4,21 +4,23 @@ import math
 
 import numpy as np
 
-from . import backend
+from . import backend as _numpy_backend
 
 
 class IIRBandpass:
-    def __init__(self, low_hz: float, high_hz: float, fps: float):
+    def __init__(self, low_hz: float, high_hz: float, fps: float,
+                 backend=_numpy_backend):
         self.r1 = math.exp(-2.0 * math.pi * low_hz / fps)   # slower cutoff
         self.r2 = math.exp(-2.0 * math.pi * high_hz / fps)  # faster cutoff
+        self.backend = backend
         self._lo1 = None
         self._lo2 = None
 
     def process(self, pyr: list[np.ndarray]) -> list[np.ndarray]:
         if self._lo1 is None:
-            self._lo1 = [level.copy() for level in pyr]
-            self._lo2 = [level.copy() for level in pyr]
-            return [backend.zeros_like(level) for level in pyr]
+            self._lo1 = [self.backend.copy(level) for level in pyr]
+            self._lo2 = [self.backend.copy(level) for level in pyr]
+            return [self.backend.zeros_like(level) for level in pyr]
 
         out = []
         for i, level in enumerate(pyr):
