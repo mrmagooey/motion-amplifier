@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from evm.onvif import soap
-from evm.onvif.device import OnvifDevice, PROFILE_TOKEN
+from evm.onvif.device import OnvifDevice, PROFILE_TOKEN, VIDEO_SOURCE_TOKEN, VEC_TOKEN
 
 
 def _dev():
@@ -61,5 +61,9 @@ def test_system_date_and_time_renders():
 
 def test_video_sources_and_encoder_configs():
     d = _dev()
-    assert "GetVideoSourcesResponse" in soap.get_video_sources(d)
-    assert "GetVideoEncoderConfigurationsResponse" in soap.get_video_encoder_configurations(d)
+    vs = soap.get_video_sources(d)
+    assert "GetVideoSourcesResponse" in vs
+    assert VIDEO_SOURCE_TOKEN in vs
+    vec = soap.get_video_encoder_configurations(d)
+    assert "GetVideoEncoderConfigurationsResponse" in vec
+    assert VEC_TOKEN in vec and "H264" in vec

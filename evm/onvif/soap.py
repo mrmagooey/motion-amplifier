@@ -29,7 +29,7 @@ def soap_operation(request_xml: bytes):
     try:
         root = ET.fromstring(request_xml)
     except ET.ParseError:
-        return None, True
+        return None, True  # unparseable: version unknowable; default to SOAP 1.2
     is_soap12 = root.tag.startswith("{" + SOAP12_NS + "}")
     body = next((c for c in root if c.tag.split("}")[-1] == "Body"), None)
     if body is None or len(body) == 0:
