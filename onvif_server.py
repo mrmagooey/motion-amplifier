@@ -57,7 +57,13 @@ def main(argv=None) -> int:
     responder = None
     if not args.no_discovery:
         responder = WSDiscoveryResponder(device)
-        responder.start()
+        try:
+            responder.start()
+        except OSError as e:
+            print(f"warning: WS-Discovery unavailable ({e}); "
+                  f"serving HTTP only (add the camera by IP in Protect)",
+                  file=sys.stderr)
+            responder = None
 
     print(f"ONVIF device at {device.xaddr('device')} advertising "
           f"{device.stream_uri}", file=sys.stderr)

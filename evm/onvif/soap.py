@@ -4,6 +4,7 @@ Each builder returns the inner <...Response> body XML; the dispatcher wraps it
 in the request's SOAP version via wrap_envelope. No sockets, no I/O.
 """
 import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape
 
 from .device import (OnvifDevice, PROFILE_TOKEN, VIDEO_SOURCE_TOKEN,
                      VSC_TOKEN, VEC_TOKEN)
@@ -64,11 +65,11 @@ def get_system_date_and_time(now) -> str:
 def get_device_information(dev: OnvifDevice) -> str:
     return (
         '<tds:GetDeviceInformationResponse>'
-        f'<tds:Manufacturer>{dev.manufacturer}</tds:Manufacturer>'
-        f'<tds:Model>{dev.model}</tds:Model>'
-        f'<tds:FirmwareVersion>{dev.firmware}</tds:FirmwareVersion>'
-        f'<tds:SerialNumber>{dev.serial}</tds:SerialNumber>'
-        f'<tds:HardwareId>{dev.hardware_id}</tds:HardwareId>'
+        f'<tds:Manufacturer>{escape(dev.manufacturer)}</tds:Manufacturer>'
+        f'<tds:Model>{escape(dev.model)}</tds:Model>'
+        f'<tds:FirmwareVersion>{escape(dev.firmware)}</tds:FirmwareVersion>'
+        f'<tds:SerialNumber>{escape(dev.serial)}</tds:SerialNumber>'
+        f'<tds:HardwareId>{escape(dev.hardware_id)}</tds:HardwareId>'
         '</tds:GetDeviceInformationResponse>'
     )
 
@@ -76,8 +77,8 @@ def get_device_information(dev: OnvifDevice) -> str:
 def get_capabilities(dev: OnvifDevice) -> str:
     return (
         '<tds:GetCapabilitiesResponse><tds:Capabilities>'
-        f'<tt:Device><tt:XAddr>{dev.xaddr("device")}</tt:XAddr></tt:Device>'
-        f'<tt:Media><tt:XAddr>{dev.xaddr("media")}</tt:XAddr>'
+        f'<tt:Device><tt:XAddr>{escape(dev.xaddr("device"))}</tt:XAddr></tt:Device>'
+        f'<tt:Media><tt:XAddr>{escape(dev.xaddr("media"))}</tt:XAddr>'
         '<tt:StreamingCapabilities>'
         '<tt:RTPMulticast>false</tt:RTPMulticast>'
         '<tt:RTP_TCP>true</tt:RTP_TCP>'
@@ -90,7 +91,7 @@ def get_capabilities(dev: OnvifDevice) -> str:
 def get_services(dev: OnvifDevice) -> str:
     def svc(ns, service):
         return (f'<tds:Service><tds:Namespace>{ns}</tds:Namespace>'
-                f'<tds:XAddr>{dev.xaddr(service)}</tds:XAddr>'
+                f'<tds:XAddr>{escape(dev.xaddr(service))}</tds:XAddr>'
                 '<tds:Version><tt:Major>2</tt:Major><tt:Minor>60</tt:Minor>'
                 '</tds:Version></tds:Service>')
     return (
@@ -105,8 +106,8 @@ def get_scopes(dev: OnvifDevice) -> str:
     scopes = [
         "onvif://www.onvif.org/type/video_encoder",
         "onvif://www.onvif.org/Profile/Streaming",
-        f"onvif://www.onvif.org/name/{dev.name.replace(' ', '_')}",
-        f"onvif://www.onvif.org/hardware/{dev.model}",
+        escape(f"onvif://www.onvif.org/name/{dev.name.replace(' ', '_')}"),
+        escape(f"onvif://www.onvif.org/hardware/{dev.model}"),
     ]
     items = "".join(
         '<tds:Scopes><tt:ScopeDef>Fixed</tt:ScopeDef>'
@@ -144,7 +145,7 @@ def get_profiles(dev: OnvifDevice) -> str:
     return (
         '<trt:GetProfilesResponse>'
         f'<trt:Profiles token="{PROFILE_TOKEN}" fixed="true">'
-        f'<tt:Name>{dev.name}</tt:Name>'
+        f'<tt:Name>{escape(dev.name)}</tt:Name>'
         f'{_vsc_xml()}{_vec_xml()}'
         '</trt:Profiles></trt:GetProfilesResponse>'
     )
@@ -153,7 +154,7 @@ def get_profiles(dev: OnvifDevice) -> str:
 def get_stream_uri(dev: OnvifDevice) -> str:
     return (
         '<trt:GetStreamUriResponse><trt:MediaUri>'
-        f'<tt:Uri>{dev.stream_uri}</tt:Uri>'
+        f'<tt:Uri>{escape(dev.stream_uri)}</tt:Uri>'
         '<tt:InvalidAfterConnect>false</tt:InvalidAfterConnect>'
         '<tt:InvalidAfterReboot>false</tt:InvalidAfterReboot>'
         '<tt:Timeout>PT0S</tt:Timeout>'

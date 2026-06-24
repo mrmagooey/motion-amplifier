@@ -67,3 +67,21 @@ def test_video_sources_and_encoder_configs():
     vec = soap.get_video_encoder_configurations(d)
     assert "GetVideoEncoderConfigurationsResponse" in vec
     assert VEC_TOKEN in vec and "H264" in vec
+
+
+def test_stream_uri_with_ampersand_is_well_formed_xml():
+    import xml.etree.ElementTree as ET
+    d = OnvifDevice(stream_uri="rtsp://h:8554/evm?user=a&pass=b",
+                    advertise_ip="1.2.3.4")
+    env = soap.wrap_envelope(soap.get_stream_uri(d), soap12=True)
+    ET.fromstring(env)            # must not raise (would raise pre-fix)
+    assert "&amp;" in env          # the & was escaped
+
+
+def test_device_information_with_ampersand_is_well_formed_xml():
+    import xml.etree.ElementTree as ET
+    d = OnvifDevice(stream_uri="rtsp://h:8554/evm", advertise_ip="1.2.3.4",
+                    manufacturer="A&B")
+    env = soap.wrap_envelope(soap.get_device_information(d), soap12=True)
+    ET.fromstring(env)            # must not raise (would raise pre-fix)
+    assert "&amp;" in env          # the & was escaped

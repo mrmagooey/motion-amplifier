@@ -8,6 +8,7 @@ import socket
 import threading
 import uuid
 import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape
 
 from .device import OnvifDevice
 
@@ -31,11 +32,11 @@ def build_probe_match(device: OnvifDevice, relates_to: str) -> str:
         '<a:Action>http://schemas.xmlsoap.org/ws/2005/04/discovery/ProbeMatches</a:Action>'
         '</s:Header><s:Body><d:ProbeMatches><d:ProbeMatch>'
         '<a:EndpointReference><a:Address>'
-        f'urn:uuid:{device.serial}</a:Address></a:EndpointReference>'
+        f'urn:uuid:{escape(device.serial)}</a:Address></a:EndpointReference>'
         '<d:Types>dn:NetworkVideoTransmitter tds:Device</d:Types>'
         '<d:Scopes>onvif://www.onvif.org/Profile/Streaming '
         'onvif://www.onvif.org/type/video_encoder</d:Scopes>'
-        f'<d:XAddrs>{device.xaddr("device")}</d:XAddrs>'
+        f'<d:XAddrs>{escape(device.xaddr("device"))}</d:XAddrs>'
         '<d:MetadataVersion>1</d:MetadataVersion>'
         '</d:ProbeMatch></d:ProbeMatches></s:Body></s:Envelope>'
     )
