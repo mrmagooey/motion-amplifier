@@ -48,3 +48,10 @@ def test_responder_round_trip_localhost():
         assert b"urn:uuid:probe-123" in data  # echoed RelatesTo
     finally:
         resp.stop()
+
+
+def test_probe_match_escapes_message_id():
+    import xml.etree.ElementTree as ET
+    s = discovery.build_probe_match(_dev(), "urn:uuid:a&b<c")
+    ET.fromstring(s)            # must not raise (would raise pre-fix)
+    assert "&amp;" in s and "&lt;" in s

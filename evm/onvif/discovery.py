@@ -27,7 +27,7 @@ def build_probe_match(device: OnvifDevice, relates_to: str) -> str:
         'xmlns:tds="http://www.onvif.org/ver10/device/wsdl">'
         '<s:Header>'
         f'<a:MessageID>{msg_id}</a:MessageID>'
-        f'<a:RelatesTo>{relates_to}</a:RelatesTo>'
+        f'<a:RelatesTo>{escape(relates_to)}</a:RelatesTo>'
         '<a:To>http://schemas.xmlsoap.org/ws/2004/08/addressing/role/anonymous</a:To>'
         '<a:Action>http://schemas.xmlsoap.org/ws/2005/04/discovery/ProbeMatches</a:Action>'
         '</s:Header><s:Body><d:ProbeMatches><d:ProbeMatch>'
