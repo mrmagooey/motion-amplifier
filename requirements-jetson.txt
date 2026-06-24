@@ -6,9 +6,12 @@
 #
 # GStreamer + python bindings come from the L4T BSP, installed via apt, not pip:
 #   sudo apt-get install -y python3-gi gstreamer1.0-tools \
-#       gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
+#       gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
+#       gstreamer1.0-rtsp-server gir1.2-gst-rtsp-server-1.0
 # The nvv4l2decoder / nvv4l2h264enc / nvv4l2h265enc / nvvidconv elements ship
 # with JetPack (nvidia-l4t-gstreamer).
+# RTSP-out (serving the magnified stream) additionally needs the GStreamer
+# RTSP server bindings: gstreamer1.0-rtsp-server + gir1.2-gst-rtsp-server-1.0.
 #
 # Pip-installable runtime deps (same as the CPU tool):
 numpy
