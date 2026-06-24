@@ -126,3 +126,46 @@ The serving path runs only on the Jetson:
 > Architecture note: this build uses an appsink/appsrc bridge with one CPU hop
 > per frame (Approach A). A zero-copy DMABUF/NVMM path is the planned follow-on
 > optimization (see `docs/superpowers/specs/2026-06-23-jetson-cuda-evm-design.md`).
+
+## ONVIF virtual camera (ingest into UniFi Protect)
+
+UniFi Protect ingests third-party feeds via ONVIF, not raw RTSP. `onvif_server.py`
+advertises the magnified RTSP stream as a virtual ONVIF camera so Protect can
+discover and adopt it. It is pure Python (stdlib only) and runs anywhere — on
+the Jetson alongside the magnifier, or any host that can reach the stream.
+
+> Still a visualization tool, NOT a medical breathing monitor.
+
+### Usage
+
+Run the magnifier serving RTSP, then the ONVIF server advertising that URL:
+
+```bash
+# 1) magnifier serves RTSP (on the Jetson)
+python3 evm_jetson.py rtsp://CAMERA rtsp://0.0.0.0:8554/evm --codec h265
+# 2) ONVIF server advertises it (two processes)
+python3 onvif_server.py --stream-uri rtsp://<jetson-ip>:8554/evm --port 8000
+```
+
+Flags: `--stream-uri` (required), `--port` (default 8000), `--advertise-ip`
+(default auto-detected LAN IP), `--manufacturer/--model/--serial/--name`,
+`--no-discovery` (HTTP only; add the camera by IP in Protect instead of
+auto-discovery). Exit codes: 0 clean shutdown (SIGINT/SIGTERM); 2 bad args;
+3 HTTP port bind failure.
+
+### On-device / Protect verification checklist
+
+The SOAP server and discovery are unit/integration-tested on localhost, but
+real Protect adoption can only be verified on the LAN:
+
+1. Start both processes; in Protect, add a camera — the virtual device should
+   appear via auto-discovery (or add it by `<advertise-ip>` if discovery is
+   blocked on the network).
+2. **#1 risk — auth:** if Protect prompts for credentials, enter anything; the
+   v1 server ignores auth and answers anonymously (HTTP 200). If Protect
+   *requires* valid ONVIF credentials, adoption fails → WS-UsernameToken auth
+   must be added (documented as deferred).
+3. After adoption, confirm Protect plays the magnified stream (it calls
+   GetProfiles then GetStreamUri to learn the RTSP URL).
+4. On a multi-homed Jetson, verify `--advertise-ip` is the interface Protect
+   reaches (auto-detect uses the default route).
